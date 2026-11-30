@@ -738,5 +738,131 @@
 "priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
 "priceDate": "2026-11-25",
 "fetched": "2026-11-26"
+},
+{
+"id": "pk-swshp",
+"cat": "pokemon",
+"lang": "en",
+"api": "tcgdex",
+"apiId": "swshp",
+"name": "SWSH Black Star Promos",
+"series": "Sword & Shield",
+"release": "2019-11-15",
+"official": 307,
+"total": 307,
+"logo": "https://assets.tcgdex.net/en/swsh/swshp/logo",
+"symbol": "https://assets.tcgdex.net/univ/swsh/swshp/symbol",
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
+},
+{
+"id": "pk-smp",
+"cat": "pokemon",
+"lang": "en",
+"api": "tcgdex",
+"apiId": "smp",
+"name": "SM Black Star Promos",
+"series": "Sun & Moon",
+"release": "2017-02-03",
+"official": 248,
+"total": 248,
+"logo": "https://assets.tcgdex.net/en/sm/smp/logo",
+"symbol": "https://assets.tcgdex.net/univ/sm/smp/symbol",
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
+},
+{
+"id": "pk-xyp",
+"cat": "pokemon",
+"lang": "en",
+"api": "tcgdex",
+"apiId": "xyp",
+"name": "XY Black Star Promos",
+"series": "XY",
+"release": "2013-10-12",
+"official": 211,
+"total": 216,
+"logo": "https://assets.tcgdex.net/en/xy/xyp/logo",
+"symbol": "https://assets.tcgdex.net/univ/xy/xyp/symbol",
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
+},
+{
+"id": "pk-bwp",
+"cat": "pokemon",
+"lang": "en",
+"api": "tcgdex",
+"apiId": "bwp",
+"name": "BW Black Star Promos",
+"series": "Black & White",
+"release": "2011-04-26",
+"official": 101,
+"total": 101,
+"logo": "https://assets.tcgdex.net/en/bw/bwp/logo",
+"symbol": "https://assets.tcgdex.net/univ/bw/bwp/symbol",
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": null,
+"fetched": "2026-11-30"
+},
+{
+"id": "pk-hgssp",
+"cat": "pokemon",
+"lang": "en",
+"api": "tcgdex",
+"apiId": "hgssp",
+"name": "HGSS Black Star Promos",
+"series": "HeartGold & SoulSilver",
+"release": "2010-02-11",
+"official": 25,
+"total": 25,
+"logo": "https://assets.tcgdex.net/en/hgss/hgssp/logo",
+"symbol": "https://assets.tcgdex.net/univ/hgss/hgssp/symbol",
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
+},
+{
+"id": "pk-dpp",
+"cat": "pokemon",
+"lang": "en",
+"api": "tcgdex",
+"apiId": "dpp",
+"name": "DP Black Star Promos",
+"series": "Diamond & Pearl",
+"release": "2007-05-01",
+"official": 56,
+"total": 56,
+"logo": "https://assets.tcgdex.net/en/dp/dpp/logo",
+"symbol": "https://assets.tcgdex.net/univ/dp/dpp/symbol",
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
 }
 ]

@@ -37,6 +37,13 @@ metas=[]
 for s in get('https://optcgapi.com/api/allSets/'):
     try: metas.append(save(s['set_id'],s['set_name'],get(f"https://optcgapi.com/api/sets/{s['set_id']}/"),'set'))
     except Exception as e: print('FAIL',s,e)
+# promokort P-### (egen 'set'), först i listan så att de visas sist bland boostrarna
+try:
+    pr=[x for x in get('https://optcgapi.com/api/allPromos/') if re.match(r'^P-\d{3}',x.get('card_set_id') or '')]
+    m=save('P','Promotion Cards',pr,'set'); f=f'{OUT}/op-P.json'; d=json.load(open(f))
+    d['cards'].sort(key=lambda c:(int(re.match(r'P-(\d+)',c['n']).group(1)),c['n'])); d['name']=m['name']='P Promotion Cards (P-###)'
+    json.dump(d,open(f,'w'),ensure_ascii=False,separators=(',',':')); metas.insert(0,m)
+except Exception as e: print('FAIL P',e)
 # starter decks from the bulk endpoint
 try:
     st=json.load(open('/tmp/st.json')) if os.path.exists('/tmp/st.json') else get('https://optcgapi.com/api/allSTCards/')

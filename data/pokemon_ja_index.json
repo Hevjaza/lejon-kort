@@ -754,5 +754,47 @@
 "priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
 "priceDate": "2026-11-25",
 "fetched": "2026-11-26"
+},
+{
+"id": "pkj-SV-P",
+"cat": "pokemon",
+"lang": "ja",
+"api": "tcgdex",
+"apiId": "SV-P",
+"name": "SV-P スカーレット&バイオレット プロモカード",
+"series": "ポケモンカードゲーム スカーレット&バイオレット",
+"release": "2022-11-29",
+"official": 0,
+"total": 288,
+"logo": null,
+"symbol": null,
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
+},
+{
+"id": "pkj-M-P",
+"cat": "pokemon",
+"lang": "ja",
+"api": "tcgdex",
+"apiId": "M-P",
+"name": "M-P メガ プロモカード",
+"series": "ポケモンカードゲーム MEGA",
+"release": "2025-07-28",
+"official": 0,
+"total": 132,
+"logo": null,
+"symbol": null,
+"source": {
+"name": "TCGdex",
+"url": "https://tcgdex.dev"
+},
+"priceSource": "Cardmarket (EUR) + TCGplayer (USD) via TCGdex",
+"priceDate": "2026-11-29",
+"fetched": "2026-11-30"
 }
 ]

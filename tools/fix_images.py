@@ -4,7 +4,8 @@ import json,os,re,sys,glob,urllib.request,concurrent.futures as cf
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','sets')
 LIM='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com'
 ENCODE={'svp':'SVP','mep':'MEP','swsh12.5gg':'CRZ','swsh4.5sv':'SHF','cel25cc':'CEL','cel25':'CEL'}
-PTCG={'svp':'svp','swsh12.5gg':'swsh12pt5gg','swsh4.5sv':'swsh45sv'}
+PTCG={'svp':'svp','swsh12.5gg':'swsh12pt5gg','swsh4.5sv':'swsh45sv','swshp':'swshp','smp':'smp','xyp':'xyp','bwp':'bwp','dpp':'dpp','hgssp':'hsp'}
+JPCODE={'SV-P':'SVP','M-P':'MP'}
 def ok(u):
     for _ in range(3):
         try:
@@ -21,7 +22,8 @@ def nums(n):
 def cands(meta,c):
     out=[]
     if meta.get('lang')=='ja':
-        for x in nums(c['n']): out.append(f"{LIM}/tpc/{meta['apiId']}/{meta['apiId']}_{x}_R_JP_SM.png")
+        code=JPCODE.get(meta['apiId'],meta['apiId'])
+        for x in nums(c['n']): out.append(f"{LIM}/tpc/{code}/{code}_{x}_R_JP_SM.png")
     else:
         a=meta['apiId']; code=ENCODE.get(a)
         if code:

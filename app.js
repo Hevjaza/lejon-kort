@@ -859,7 +859,7 @@ async function fetchPkCard(id, lang) {
 }
 async function fetchOpCard(card) {
   const base = card.base || card.n; const isST = /^ST/.test(base);
-  const r = await fetch(`https://optcgapi.com/api/${isST ? 'decks' : 'sets'}/card/${encodeURIComponent(base)}/`); if (!r.ok) throw new Error('fel');
+  const r = await fetch(`https://optcgapi.com/api/${isST ? 'decks' : /^P-/.test(base) ? 'promos' : 'sets'}/card/${encodeURIComponent(base)}/`); if (!r.ok) throw new Error('fel');
   const arr = [].concat(await r.json());
   const x = arr.find(y => (y.card_image_id || y.card_set_id) === card.n) || arr[0];
   if (!x) return null; const p = {};

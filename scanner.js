@@ -6,18 +6,23 @@ const STRIP_WL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 const BLUR_T = 60; // under detta (Laplace-varians på 160 px bredd) räknas bilden som suddig
 const zz = ms => new Promise(r => setTimeout(r, ms));
 
-const RINGTXT = { idle: 'Lägg kortet i rutan', load: 'Laddar skanner…', scan: 'Skannar automatiskt…', read: 'Läser kortet…', found: 'Kort hittat!', none: 'Hittade inget – försök igen', off: '' };
+const RINGTXT = { idle: 'Lägg kortet i rutan', load: 'Laddar skanner…', scan: 'Skannar automatiskt…', read: 'Läser kortet…', found: 'Kort hittat!', pick: 'Välj rätt kort i listan nedan', none: 'Hittade inget – skriv numret eller namnet nedan', off: '' };
+const DONE = st => st === 'found' || st === 'pick' || st === 'none';
+// liten snurra i hörnet medan appen jobbar – aldrig en stor ring över kortet
 function ringHtml() {
-  const st = SC.ring || 'idle'; const mini = SC.stream && st !== 'found' && st !== 'none';
-  return `<div class="sring ${st}${mini ? ' mini' : ''}" id="sring"><svg class="arc" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="45"/><circle class="fg" cx="50" cy="50" r="45" pathLength="100"/></svg><div class="core">${st === 'found' ? '<b>✓</b>' : st === 'none' ? '<b>?</b>' : '<b>📷</b>'}<span id="sringtxt">${esc(SC.ringTxt || RINGTXT[st] || '')}</span></div></div>`;
+  const st = SC.ring || 'idle'; if (DONE(st)) return '';
+  return `<div class="sring ${st} mini" id="sring"><svg class="arc" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="45"/><circle class="fg" cx="50" cy="50" r="45" pathLength="100"/></svg><div class="core"><b>📷</b></div></div>`;
+}
+// status som liten pill under bilden
+function pillHtml() {
+  const st = SC.ring || 'idle'; const ic = { found: '✓', pick: '👇', none: '?', load: '⏳', read: '🔎', scan: '🔎', idle: '📷' }[st] || '📷';
+  return `<i>${ic}</i><span>${esc(SC.ringTxt || RINGTXT[st] || '')}</span>`;
 }
 function setRing(st, txt) {
-  const wasMini = SC.stream && SC.ring !== 'found' && SC.ring !== 'none';
-  SC.ring = st; SC.ringTxt = txt || RINGTXT[st] || '';
-  const el = $('#sring'); if (el) el.outerHTML = ringHtml();
-  const hs = $('#hudst'); if (hs) hs.textContent = SC.ringTxt;
-  const nowMini = SC.stream && st !== 'found' && st !== 'none';
-  if (SC.stream && wasMini !== nowMini) rerenderScan(); // knapparna byts (Fota nu ↔ Skanna nästa)
+  const was = DONE(SC.ring); SC.ring = st; SC.ringTxt = txt || RINGTXT[st] || '';
+  const w = $('#sringwrap'); if (w) w.innerHTML = ringHtml();
+  const p = $('#spill'); if (p) { p.className = 'spill ' + st; p.innerHTML = pillHtml(); }
+  if (SC.stream && was !== DONE(st)) rerenderScan(); // knapparna byts (Fota nu ↔ Skanna nästa)
 }
 function setHint(h, k) {
   SC.hint = h; SC.hintK = k || '';
@@ -36,18 +41,20 @@ function tipHtml() {
 function vScan() {
   const lb = (v, l) => `<button data-scanlang="${v}" class="${S.scanLang === v ? 'on' : ''}">${l}</button>`;
   const auto = S.autoScan !== false; const showRing = SC.stream || SC.preview || SC.busy;
-  const found = SC.ring === 'found';
+  const found = SC.ring === 'found' || SC.ring === 'pick';
   const zoomBtn = SC.stream && SC.caps && SC.caps.zoom && SC.caps.zoom.max >= 1.5 ? `<button class="camzoom" data-act="zoom">🔍 ${SC.zoom > 1 ? '1x' : '2x'}</button>` : '';
-  return `<h2>Skanna kort</h2><p class="lead">Lägg kortet i rutan – appen <b>skannar automatiskt</b> och läser kortnumret längst ner (201/165, OP01-001) och setkoden (SV2a).</p>
+  return `<h2>Skanna kort</h2><p class="lead">Lägg kortet i rutan – appen <b>skannar automatiskt</b> och läser koden längst ner (201/165, SWSH129, OP01-001) och setkoden (SV2a) – annars namnet.</p>
   <div class="seg lseg">${lb('auto', 'Auto')}${lb('en', 'Engelska (EN)')}${lb('ja', '🇯🇵 Japanska (JP)')}</div>
   <div class="card scanbox" id="scanview">
    <div class="cam ${SC.stream ? 'on' : ''}"><video id="scanvid" playsinline muted autoplay></video>${SC.stream ? `<div class="frame ${SC.hintK}" id="camframe"><i></i></div>` : ''}
     ${!SC.stream && SC.preview ? `<img class="camprev" src="${esc(SC.preview)}" alt="">` : ''}
     ${!SC.stream && !SC.preview ? `<div class="camoff"><b>📷</b><span>Starta kameran eller fota/välj en bild</span></div>` : ''}
-    ${showRing ? ringHtml() : ''}${zoomBtn}</div>
-   ${SC.stream ? `<div class="camhud" id="camhud"><div class="hst" id="hudst">${esc(SC.ringTxt || RINGTXT[SC.ring || 'idle'])}</div><div class="hint ${SC.hintK}" id="scanhint">${esc(SC.hint || 'Lägg kortet i den streckade rutan')}</div><div class="hread" id="scanread">${SC.read ? 'Läste: <b>' + esc(SC.read) + '</b>' : ''}</div></div>` : ''}
+    <span id="sringwrap">${showRing ? ringHtml() : ''}</span>${zoomBtn}</div>
+   ${showRing || DONE(SC.ring) ? `<div class="spill ${SC.ring || 'idle'}" id="spill">${pillHtml()}</div>` : ''}
+   ${SC.stream ? `<div class="camhud" id="camhud"><div class="hint ${SC.hintK}" id="scanhint">${esc(SC.hint || 'Lägg kortet i den streckade rutan')}</div><div class="hread" id="scanread">${SC.read ? 'Läste: <b>' + esc(SC.read) + '</b>' : ''}</div></div>` : ''}
    <div class="btns" style="margin-top:10px">${SC.stream ? `${found ? `<button class="btn grn big" data-act="scannext" style="flex:2">↻ Skanna nästa</button>` : `<button class="btn pri big" data-act="still" style="flex:2">📸 Fota nu</button>`}<button class="btn" data-act="camoff">Stäng kamera</button>` : `<button class="btn pri big" data-act="camon" style="flex:2">📷 Starta kameran</button>`}</div>
-   <form id="scanform" class="qs numq"><input id="scanq" class="inp" type="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="⌨️ Kortnummer, t.ex. 201/165" value="${esc(SC.typed)}"><button class="btn pri" type="submit">Sök</button></form>
+   <form id="scanform" class="qs numq"><input id="scanq" class="inp" type="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Kortnummer eller namn, t.ex. 201/165, SWSH129, Umbreon" value="${esc(SC.typed)}"><button class="btn pri" type="submit">Sök</button></form>
+   <div class="numhelp">⌨️ Skriv t.ex. <b>201/165</b> · <b>SWSH129</b> · <b>SVP 045</b> · <b>045/SV-P</b> · <b>OP01-001</b> · <b>P-001</b> · <b>Umbreon</b></div>
    <div id="scantip">${SC.tip && SC.stream && !found ? tipHtml() : ''}</div>
    <label class="btn full" style="margin-top:10px">🖼️ Fota / välj bild<input type="file" accept="image/*" id="scanfile" hidden></label>
    <label class="atog"><input type="checkbox" id="autoscan" ${auto ? 'checked' : ''}><span class="sw"></span><b>Auto-skanning: <em>${auto ? 'PÅ' : 'AV'}</em></b><small>${auto ? 'skannar hela tiden tills kortet hittas' : 'tryck 📸 Fota nu'}</small></label>
@@ -163,13 +170,13 @@ function startLoop() {
     } catch (e) { console.warn(e); }
     if (id !== SC.loopId) return;
     if (found && SC.res && !SC.res.unique && !SC.saved && (SC.ambig = (SC.ambig || 0) + 1) <= 3) { setHint('Flera kort passar – håller kvar för att avgöra…', 'ok'); SC.loopT = setTimeout(tick, 400); return; } // några bilder till kan avgöra
-    if (found) { SC.ambig = 0; setHint(SC.res && !SC.res.unique ? 'Flera kort passar – välj rätt kort nedan' : '✓ Kortet hittat', 'ok'); setRing('found', SC.saved ? 'Sparat i pärmen!' : SC.res && !SC.res.unique ? 'Välj rätt kort nedan' : 'Kort hittat!'); rerenderScan(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) { } return; }
+    if (found) { SC.ambig = 0; setHint(SC.res && !SC.res.unique ? 'Flera kort passar – välj rätt kort nedan' : '✓ Kortet hittat', 'ok'); if (SC.saved || !(SC.res && !SC.res.unique)) setRing('found', SC.saved ? 'Sparat i pärmen!' : 'Kort hittat!'); else setRing('pick', 'Flera kort passar – välj rätt nedan'); rerenderScan(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) { } return; }
     checkTip(); if (SC.ring !== 'scan') setRing('scan'); SC.loopT = setTimeout(tick, 800);
   };
   SC.loopT = setTimeout(tick, 700);
 }
 function checkTip() {
-  if (SC.tip || !SC.stream || SC.ring === 'found' || Date.now() - SC.loopStart < 10000) return;
+  if (SC.tip || !SC.stream || DONE(SC.ring) || Date.now() - SC.loopStart < 10000) return;
   SC.tip = true; const el = $('#scantip'); if (el) el.innerHTML = tipHtml();
 }
 async function takeStill() {
@@ -185,7 +192,7 @@ async function takeStill() {
     return found;
   } finally { SC.holdLoop = false; }
 }
-function scanStatus(t) { SC.status = t; const el = $('#scanstat'); if (el) el.textContent = t; if (/Laddar/.test(t) && SC.ring !== 'found') setRing('load', t); }
+function scanStatus(t) { SC.status = t; const el = $('#scanstat'); if (el) el.textContent = t; if (/Laddar/.test(t) && !DONE(SC.ring)) setRing('load', t); }
 
 /* ---------- OCR ---------- */
 async function loadTess() {
@@ -241,10 +248,14 @@ async function ocrCard(src, full, nameToo, variant) {
   const rec = async (c, psm, wl) => { await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: wl || '' }); const r = await w.recognize(c); return r.data.text; };
   const sc = Math.max(1, Math.min(3, 2400 / W));
   const S0 = prep(src, 0, H * 0.76, W, H * 0.24, sc, false); // gråskala + kontrast, 2–3x förstorad
-  const vr = full ? 0 : (variant || 0) % 3; // automatiskt: olika förbehandling varannan bild – bilderna röstar tillsammans
+  // hörnen var för sig (promokoder som SWSH129 sitter nere till höger, setkod/nummer nere till vänster), 10–20 % från kanten, 3–4x
+  const corners = async bin => { const cs = Math.max(1, Math.min(4, 1600 / (W * 0.5))); const out = [];
+    for (const x0 of [W * 0.5, 0]) out.push(await rec(prep(src, x0, H * 0.8, W * 0.5, H * 0.2, cs, bin), '6', STRIP_WL)); return out; };
+  const vr = full ? 0 : (variant || 0) % 4; // automatiskt: olika förbehandling varannan bild – bilderna röstar tillsammans
   if (vr === 0) { strip.push(await rec(S0, '6', STRIP_WL)); strip.push(await rec(S0, '6')); }
   else if (vr === 1) { const B = prep(src, 0, H * 0.76, W, H * 0.24, sc, true); strip.push(await rec(B, '6')); strip.push(await rec(B, '6', STRIP_WL)); }
-  else { strip.push(await rec(S0, '11', STRIP_WL)); strip.push(await rec(prep(src, 0, H * 0.76, W, H * 0.24, sc, 'ad'), '6', STRIP_WL)); }
+  else if (vr === 2) { strip.push(await rec(S0, '11', STRIP_WL)); strip.push(await rec(prep(src, 0, H * 0.76, W, H * 0.24, sc, 'ad'), '6', STRIP_WL)); }
+  else { strip.push(...await corners(false)); }
   if (full) {
     strip.push(await rec(prep(src, 0, H * 0.76, W, H * 0.24, sc, true), '6')); // Otsu-tröskel
     strip.push(await rec(S0, '11', STRIP_WL));
@@ -252,10 +263,14 @@ async function ocrCard(src, full, nameToo, variant) {
     const s4 = Math.max(1, Math.min(4, 2000 / (W * 0.6)));
     strip.push(await rec(prep(src, 0, H * 0.84, W * 0.6, H * 0.16, s4, true), '6', STRIP_WL));
     strip.push(await rec(prep(src, W * 0.4, H * 0.84, W * 0.6, H * 0.16, s4, true), '6', STRIP_WL));
+    strip.push(...await corners(false)); strip.push(...await corners(true));
     strip.push(await rec(prep(src, 0, H * 0.6, W, H * 0.26, sc, true), '11', STRIP_WL)); // om kortet ligger högre än rutan
     rest.push(await rec(prep(src, 0, 0, W, H * 0.25, Math.min(3, 2400 / W)), '6')); // graderingsetikett
   }
-  if (full || nameToo) rest.push(await rec(prep(src, 0, 0, W, H, Math.min(2, 1400 / Math.max(W, H))), '6')); // namn
+  if (full || nameToo) {
+    rest.push(await rec(prep(src, 0, 0, W, H, Math.min(2, 1400 / Math.max(W, H))), '6')); // hela kortet
+    rest.push('§N ' + (await rec(prep(src, 0, 0, W, H * 0.14, Math.min(3, 1600 / W), false), '6')).replace(/\s+/g, ' ')); // namn + HP uppe
+  }
   let jtext = '';
   if ((full || nameToo) && S.scanLang !== 'en') {
     try { const jw = await getJpWorker(); const r = await jw.recognize(prep(src, 0, 0, W, H * 0.2, Math.min(3, 2400 / W))); jtext = r.data.text; } catch (e) { }
@@ -280,13 +295,33 @@ async function ocrCanvas(src, lite) {
   }
   return { text: out.join('\n'), jtext };
 }
+function promoTxt(q) { return /-P$/.test(q.pre) ? String(q.n).padStart(3, '0') + '/' + q.pre : q.pre + (q.pre === 'SWSH' || q.pre === 'SVP' || q.pre === 'MEP' ? String(q.n).padStart(3, '0') : String(q.n).padStart(2, '0')); }
 function readSummary(o) {
   const P = parseScan(o.text);
-  const okN = x => !x.t || !SC.offs || SC.offs.has(String(x.t)); const fz = P.fz.slice().sort((a, b) => b.w - a.w).slice(0, 2).map(x => x.s + '/' + x.t); const codes = [...P.op, ...P.jpsets, ...fz, ...(fz.length ? [] : P.nums.filter(okN).map(x => x.n + (x.t ? '/' + x.t : '')))];
+  const okN = x => !x.t || !SC.offs || SC.offs.has(String(x.t)); const fz = P.fz.slice().sort((a, b) => b.w - a.w).slice(0, 2).map(x => x.s + '/' + x.t); const codes = [...P.promo.map(promoTxt), ...P.op, ...(SC.idx ? P.nwords.map(w => fuzzyFix(w, SC.idx)).filter(Boolean).slice(0, 1).map(w => w[0].toUpperCase() + w.slice(1)) : []), ...(P.hp ? ['HP ' + P.hp] : []), ...P.jpsets, ...fz, ...(fz.length ? [] : P.nums.filter(okN).map(x => x.n + (x.t ? '/' + x.t : '')))];
   if (codes.length) return [...new Set(codes)].slice(0, 5).join(' · ');
   const s = String(o.strip || '').replace(/\s+/g, ' ').trim(); return s ? s.slice(0, 42) : '…';
 }
 function cardShaped(c) { const a = c.width / c.height; return a > 0.62 && a < 0.8; }
+// hitta kortet i ett vanligt foto: det som skiljer sig mest från bakgrunden (kanterna) och har kortform
+function locateCard(src) {
+  const w = 160, h = Math.round(src.height * w / src.width); const t = document.createElement('canvas'); t.width = w; t.height = h;
+  const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, w, h); const p = g.getImageData(0, 0, w, h).data;
+  const br = [[], [], []]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < 3 || y < 3 || x >= w - 3 || y >= h - 3) { const i = (y * w + x) * 4; br[0].push(p[i]); br[1].push(p[i + 1]); br[2].push(p[i + 2]); }
+  const bg = br.map(a => a.sort((m, n) => m - n)[a.length >> 1]);
+  const M = new Uint8Array(w * h); for (let j = 0; j < w * h; j++) { const i = j * 4; const d = Math.hypot(p[i] - bg[0], p[i + 1] - bg[1], p[i + 2] - bg[2]); M[j] = d > 45 ? 1 : 0; }
+  const seen = new Uint8Array(w * h); let best = null;
+  for (let j = 0; j < w * h; j++) { if (!M[j] || seen[j]) continue; const q = [j]; seen[j] = 1; let n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    while (q.length) { const k = q.pop(); n++; const x = k % w, y = (k / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const nk of [k - 1, k + 1, k - w, k + w]) if (nk >= 0 && nk < w * h && !seen[nk] && M[nk] && Math.abs((nk % w) - x) <= 1) { seen[nk] = 1; q.push(nk); } }
+    if (!best || n > best.n) best = { n, x0, y0, x1, y1 }; }
+  if (!best) return null; const bw = best.x1 - best.x0 + 1, bh = best.y1 - best.y0 + 1; const a = bw / bh;
+  if (bw * bh < w * h * 0.08 || bw * bh > w * h * 0.97 || a < 0.5 || a > 0.95) return null;
+  const k = src.width / w, px = bw * 0.03, py = bh * 0.03;
+  const x = Math.max(0, (best.x0 - px) * k), y = Math.max(0, (best.y0 - py) * k);
+  return { x, y, w: Math.min(src.width - x, (bw + 2 * px) * k), h: Math.min(src.height - y, (bh + 2 * py) * k) };
+}
+function cropCanvas(src, b) { const c = document.createElement('canvas'); const k = Math.min(1, 1400 / b.w); c.width = Math.round(b.w * k); c.height = Math.round(b.h * k); c.getContext('2d').drawImage(src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height); return c; }
 function centerCard(src) { // kortformad mittbit av ett vanligt foto
   const W = src.width, H = src.height; const fh = Math.min(H * 0.8, W * 0.8 * 88 / 63), fw = fh * 63 / 88;
   const c = document.createElement('canvas'); const k = Math.min(1, 1400 / fw); c.width = Math.round(fw * k); c.height = Math.round(fh * k);
@@ -299,14 +334,21 @@ async function scanImage(src, photo, mode, photoSrc) {
   try {
     if (!auto) { scanStatus('Startar läsaren…'); setRing('read', mode === 'still' ? 'Läser fotot…' : undefined); }
     let o;
-    if (mode === 'file' && !cardShaped(src)) { const a = await ocrCanvas(src); const b = await ocrCard(centerCard(src), true, false); o = { text: a.text + '\n' + b.text, strip: b.strip, jtext: a.jtext }; }
+    const box = mode === 'file' ? locateCard(src) : null; SC.box = box; // iPhone-foton (3:4) ser kortformade ut – leta upp kortet först
+    if (mode === 'file' && (box || !cardShaped(src))) {
+      const a = box ? { text: '', jtext: '' } : await ocrCanvas(src); const b = await ocrCard(box ? cropCanvas(src, box) : centerCard(src), true, true);
+      // glest textläge över nedre delen av fotot – hittar små koder (SWSH129, 201/165) var kortet än ligger
+      const w = await getWorker(); const W = src.width, H = src.height; await w.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: STRIP_WL });
+      const sp = (await w.recognize(prep(src, 0, H * 0.3, W, H * 0.7, Math.min(2, 2400 / W), false))).data.text;
+      o = { text: a.text + '\n' + b.text + '\n' + sp, strip: b.strip + '\n' + sp, jtext: a.jtext || b.jtext };
+    }
     else { const fn = SC.frameN++; o = await ocrCard(src, !auto, auto ? fn % 2 === 0 : true, fn); }
     SC.lastText = o.text; setRead(readSummary(o));
     let mt = o.text, mj = o.jtext;
     if (auto) { SC.buf = (SC.buf || []).concat([{ t: o.text, j: o.jtext }]).slice(-3); mt = SC.buf.map(b => b.t).join('\n'); mj = SC.buf.map(b => b.j || '').join('\n'); } // flera bilder i rad röstar tillsammans
     if (!auto) { SC.text = o.text + (o.jtext ? '\n' + o.jtext : ''); SC.jtext = o.jtext; scanStatus('Söker efter kortet…'); }
     const found = await runMatch(mt, false, mj, auto ? { auto: 1, photoSrc, full: mt + (mj ? '\n' + mj : '') } : null);
-    if (!auto) { setRing(found || (SC.res && SC.res.list.length) ? 'found' : 'none', SC.saved ? 'Sparat i pärmen!' : found ? 'Kort hittat!' : SC.res && SC.res.list.length ? 'Möjliga kort nedan' : RINGTXT.none); rerenderScan(); }
+    if (!auto) { const n = SC.res ? SC.res.list.length : 0; if (SC.saved || (found && SC.res.unique)) setRing('found', SC.saved ? 'Sparat i pärmen!' : 'Kort hittat!'); else if (n) setRing('pick', found ? 'Flera kort passar – välj rätt nedan' : `Inget säkert nummer – ${n} möjliga kort nedan`); else setRing('none'); rerenderScan(); }
     return found;
   } catch (e) { console.warn(e); scanStatus('Kunde inte läsa bilden. Prova igen eller skriv koden nedan.'); if (!auto) setRing('none'); return false; }
   finally { SC.busy = false; }
@@ -329,8 +371,10 @@ function scanTyped() {
 const OP_RE = /(?:^|[^A-Za-z])(OP|EB|ST|PRB)\s?[-–_]?\s?(\d{1,2})\s?[-–_ ]\s?(\d{3})(?!\d)/gi;
 const NUM_RE = /(?:^|[^\d])(\d{1,3})\s?\/\s?(\d{2,3})(?!\d)/g;
 const JPSET_RE = /\b((?:SV|S|SM|M)\s?\d{1,2}[a-zA-Z]?|SV-?P|M-?P|S-?P)\b/gi;
-function parseScan(text) {
-  const T = String(text || '').replace(/[|]/g, ' ').replace(/\b0P(?=\s?\d)/g, 'OP').replace(/\b(OP|EB|ST)[Oo](?=\d\s?-)/gi, '$10').replace(/\b[5$]V(?=\d{1,2}[a-zA-Z]?\b)/g, 'SV');
+// promokoder → vilka set de finns i (samma källor som resten: TCGdex/Limitless/pokemontcg.io)
+const PROMO_SETS = { SWSH: ['swshp'], SVP: ['svp'], MEP: ['mep'], SM: ['smp'], XY: ['xyp'], BW: ['bwp'], HGSS: ['hgssp'], DP: ['dpp'], 'SV-P': ['SV-P'], 'M-P': ['M-P'], 'S-P': [], 'SM-P': [] };
+function parseScan(text, typed) {
+  const T = String(text || '').replace(/\r/g, '').replace(/[|]/g, ' ').replace(/\b0P(?=\s?\d)/g, 'OP').replace(/\b(OP|EB|ST)[Oo](?=\d\s?-)/gi, '$10').replace(/\b[5$]V(?=\d{1,2}[a-zA-Z]?\b)/g, 'SV');
   const r = { op: [], opn: [], nums: [], jpsets: [], grade: null, cert: null, words: [] };
   let m;
   OP_RE.lastIndex = 0; while ((m = OP_RE.exec(T))) { const pre = m[1].toUpperCase(); const code = `${pre}${m[2].padStart(2, '0')}-${m[3]}`; if (!r.op.includes(code)) r.op.push(code); }
@@ -366,6 +410,25 @@ function parseScan(text) {
   const g = T.match(/\b(PSA|BGS|CGC|TAG|BECKETT)\b[\s\S]{0,40}?\b(10|9\.5|9|8\.5|8|7\.5|7|6\.5|6|5|4|3|2|1)\b/i) || T.match(/\b(GEM\s?MT|GEM\s?MINT|PRISTINE|MINT|NM-MT|NM)\s*(10|9\.5|9|8\.5|8|7)\b/i);
   if (g) { let co = g[1].toUpperCase().replace('BECKETT', 'BGS'); if (!GCOS.includes(co)) co = /PRISTINE/.test(co) ? 'BGS' : 'PSA'; r.grade = { gco: co, gv: g[2] }; }
   if (r.grade) { const c = T.match(/\b(\d{7,10})\b/); if (c) r.cert = c[1]; }
+  // promokoder: SWSH129, SVP 045, SM99, XY12, BW05, HGSS01, DP01, MEP 001 · JP 045/SV-P, 012/S-P, 123/SM-P · One Piece P-001
+  r.promo = [];
+  const dg = x => x.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+  const addP = (pre, n, w) => { const v = parseInt(dg(n), 10); if (!(v > 0)) return; const o = r.promo.find(q => q.pre === pre && q.n === v); if (o) { o.k++; o.w = Math.max(o.w, w); } else r.promo.push({ pre, n: v, w, k: 1 }); };
+  for (const m of T.matchAll(/(?:^|[^A-Za-z])S\s?W\s?[S5$]\s?[HhKk]\s?-?\s?([0-9OoIl|]{2,3})(?![0-9])/gi)) addP('SWSH', m[1], 100);
+  for (const m of T.matchAll(/(?:^|[^A-Za-z])(SVP|MEP)\s?(?:EN\s?)?-?\s?([0-9OoIl]{1,3})(?![0-9])/gi)) addP(m[1].toUpperCase(), m[2], 95);
+  for (const m of T.matchAll(/(?:^|[^A-Za-z])HGSS\s?([0-9OoIl]{2})(?![0-9])/gi)) addP('HGSS', m[1], 95);
+  for (const m of T.matchAll(typed ? /(?:^|[^A-Za-z])(SM|XY|BW|DP)\s?-?\s?(\d{1,3})(?![0-9])/gi : /(?:^|[^A-Za-z])(SM|XY|BW|DP)(\d{2,3})(?![0-9A-Za-z])/g)) addP(m[1].toUpperCase(), m[2], 75);
+  for (const m of T.matchAll(/(\d{1,3})\s?\/\s?(SV|SM|S|M)\s?-\s?P(?![A-Za-z])/gi)) addP(m[2].toUpperCase() + '-P', m[1], 100);
+  for (const m of T.matchAll(/(?:^|[^A-Za-z])(SV|SM|S|M)-P\s?(\d{1,3})(?![0-9])/gi)) addP(m[1].toUpperCase() + '-P', m[2], 90);
+  for (const m of T.matchAll(/(?:^|[^A-Za-z0-9])P\s?-\s?([0-9OoIl]{3})(?![0-9])/g)) { const code = 'P-' + dg(m[1]); if (!r.op.includes(code)) r.op.push(code); }
+  // en enda läsning kan ha en felläst siffra (SWSH120 ↔ SWSH129): lägg till grannar som svaga kandidater
+  const CF = { 0: '986', 9: '08', 8: '0963', 6: '805', 1: '7', 7: '1', 5: '63', 3: '85', 2: '7', 4: '1' };
+  r.promoAlt = [];
+  for (const q of r.promo) { const d = String(q.n); for (let i = 0; i < d.length; i++) for (const c of CF[d[i]] || '') { const v = parseInt(d.slice(0, i) + c + d.slice(i + 1), 10); if (v > 0 && !r.promo.some(x => x.pre === q.pre && x.n === v)) r.promoAlt.push({ pre: q.pre, n: v }); } }
+  // kortnamn uppe till vänster (egen OCR-rad märkt §N) + HP
+  const nl = (T.match(/§N ([^\n]*)/) || [])[1] || '';
+  r.nwords = [...new Set((nl.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]{3,}/g) || []).map(w => w.toLowerCase()))].filter(w => !/^(basic|stage|evolves|from|trainer|item|supporter|stadium|energy|pokemon|pokémon|tool)$/.test(w));
+  const hp = (nl + ' ' + T).match(/\bHP\s?(\d{2,3})\b|\b(\d{2,3})\s?HP\b/i); r.hp = hp ? +(hp[1] || hp[2]) : null;
   r.words = [...new Set((T.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]{2,}/g) || []).map(w => w.toLowerCase()))].filter(w => !/^(the|and|pokemon|pokémon|basic|stage|trainer|energy|psa|bgs|cgc|gem|mint|cert|illus|weakness|resistance|retreat|ability|damage|your|this|card|from|each|for|with|that|opponent|attack|turn)$/.test(w));
   return r;
 }
@@ -374,8 +437,9 @@ async function loadSearchIdx() {
   const r = await fetch('data/search.json'); SC.idx = await r.json(); SC.offs = new Set(SC.idx.sets.filter(s => s[1] === 'pokemon' && s[2] >= 10).map(s => String(s[2]))); return SC.idx;
 }
 async function runMatch(text, typed, jtext, auto) {
-  const X = await loadSearchIdx(); const P = parseScan(text); if (typed) P.fz = []; SC.jt = jtext || ''; const JT = String(jtext || (typed ? text : '')).replace(/\s+/g, '');
+  const X = await loadSearchIdx(); const P = parseScan(text, typed); if (typed) P.fz = []; SC.jt = jtext || ''; const JT = String(jtext || (typed ? text : '')).replace(/\s+/g, '');
   if (!typed && P.words.length) fuzzyWords(P, X);
+  if (!typed && P.nwords.length) P.nwords = [...new Set(P.nwords.map(w => fuzzyFix(w, X)).filter(Boolean))]; // bara ord som finns i riktiga kortnamn
   const pref = S.scanLang; const cands = new Map();
   const add = (ci, score, why) => { const c = X.c[ci]; const k = c[0] + ':' + c[1]; const o = cands.get(k); if (!o || o.score < score) cands.set(k, { c, score, why }); };
   const jpsetU = new Set(P.jpsets);
@@ -384,6 +448,13 @@ async function runMatch(text, typed, jtext, auto) {
     const st = X.sets[c[0]]; const cat = st[1], off = st[2], api = (st[3] || '').toUpperCase(), lang = st[4] || 'en';
     const num = String(c[2] || ''); let sc = 0, why = [];
     if (cat === 'onepiece' && (P.op.length || P.opn.length)) { const base = num.replace(/_.*/, '').toUpperCase(); if (P.op.includes(base)) { sc += 100; why.push(base); } else if (P.opn.includes(base.slice(-3))) sc += 18; if (sc && num.includes('_')) sc -= 3; }
+    if (cat === 'pokemon' && P.promo.length) {
+      const m = num.match(/^([A-Za-z]*)(\d+)/);
+      if (m) { const nn = parseInt(m[2], 10); let b = 0;
+        for (const q of P.promo) if ((PROMO_SETS[q.pre] || []).includes(st[3]) && nn === q.n) b = Math.max(b, typed || q.k >= 2 ? q.w : Math.min(q.w, 50)); // en enda läsning räcker inte för auto-spara – namnet eller en andra läsning måste bekräfta
+        if (!b && !typed) for (const q of P.promoAlt) if ((PROMO_SETS[q.pre] || []).includes(st[3]) && nn === q.n) b = 30;
+        if (b) { sc += b; why.push(num); } }
+    }
     if (cat === 'pokemon' && (P.nums.length || P.fz.length)) {
       const n = parseInt(num, 10);
       for (const x of P.nums) if (n === x.n) {
@@ -397,9 +468,9 @@ async function runMatch(text, typed, jtext, auto) {
     if (P.words.length && c[3]) {
       const nm = c[3].toLowerCase(); const nw = nm.split(/[\s\-–().]+/).filter(w => w.length > 2);
       const hit = nw.filter(w => P.words.includes(w)).length;
-      if (hit) { sc += Math.min(30, hit * 15); }
+      if (hit) { sc += Math.min(30, hit * 15); if (P.nwords.length && nw.some(w => P.nwords.includes(w))) sc += 10 + (P.nwords.includes(nm) ? 5 : 0); } // namnet står där namnet ska stå
       else if (typed && qlow.length > 2 && nm.includes(qlow)) sc += 30;
-      if (typed && c[3] === text.trim()) sc += 30;
+      if (typed && c[3].toLowerCase() === qlow) sc += 30;
     }
     if (lang === 'ja' && JT.length >= 3 && c[3]) { // japanskt namn i bilden (eller i sökrutan)
       const core = c[3].replace(/(ex|EX|GX|V|VMAX|VSTAR|Vmax)$/, '').replace(/\s+/g, '');
@@ -412,10 +483,13 @@ async function runMatch(text, typed, jtext, auto) {
   });
   let list = [...cands.values()].sort((a, b) => b.score - a.score);
   const best = list.length ? list[0].score : 0;
-  list = list.filter(x => x.score >= Math.max(typed ? 15 : 30, best - 40)).slice(0, 12);
+  list = list.filter(x => x.score >= Math.max(typed ? 15 : best >= 55 ? 30 : 20, best - 40)).slice(0, 12); // utan nummer: namnträffar (≥20) blir en lista att välja från
   const strong = list.length && best >= 55;
   if (auto) { // automatisk skanning: byt bara resultat när kortet säkert hittats
-    if (!strong) return false;
+    if (!strong) { // ingen säker träff – men visa namnkandidater om inget annat visas
+      if (list.length && !(SC.res && SC.res.list.length)) { SC.res = { P, list, typed, unique: false }; await Promise.all([...new Set(list.map(x => X.sets[x.c[0]][0]))].map(id => loadSet(id).catch(() => null))); renderScanResults(); }
+      return false;
+    }
     SC.photo = auto.photo || (auto.photoSrc ? canvasPhoto(auto.photoSrc) : null); SC.text = auto.full; SC.jtext = jtext || '';
   }
   const unique = !!strong && (list.length === 1 || list[0].score - list[1].score >= 10);
@@ -439,6 +513,16 @@ function jpFuzzy(JT, core) {
   const L = core.length; let hit = 0; for (const ch of core) if (JT.includes(ch)) hit++; if (hit < L - 1) return false;
   for (let len = L - 1; len <= L + 1; len++) for (let i = 0; i + len <= JT.length; i++) if (lev(JT.slice(i, i + len), core, 1) <= 1) return true;
   return false;
+}
+function nameWords(X) {
+  if (!SC.nameW) { SC.nameW = new Map(); for (const c of X.c) if (c[3]) for (const w of c[3].toLowerCase().split(/[\s\-–().]+/)) if (w.length > 3 && /^[a-zà-ÿ'’]+$/.test(w)) { const k = w[0]; if (!SC.nameW.has(k)) SC.nameW.set(k, new Set()); SC.nameW.get(k).add(w); } }
+  return SC.nameW;
+}
+function fuzzyFix(w, X) {
+  const b = nameWords(X).get(w[0]); if (!b) return null; if (b.has(w)) return w; if (w.length < 5) return null;
+  const max = w.length >= 8 ? 2 : 1; let best = null, bd = max + 1;
+  for (const x of b) { const d = lev(w, x, max); if (d < bd) { bd = d; best = x; if (d === 1 && max === 1) break; } }
+  return best;
 }
 function fuzzyWords(P, X) {
   if (!SC.nameW) { SC.nameW = new Map(); for (const c of X.c) if (c[3]) for (const w of c[3].toLowerCase().split(/[\s\-–().]+/)) if (w.length > 3 && /^[a-zà-ÿ'’]+$/.test(w)) { const k = w[0]; if (!SC.nameW.has(k)) SC.nameW.set(k, new Set()); SC.nameW.get(k).add(w); } }
@@ -486,9 +570,12 @@ function renderScanResults() {
   const box = $('#scanres'); if (!box) return;
   const R = SC.res; if (!R) { box.innerHTML = ''; return; }
   const P = R.P; let h = '';
-  const found = [P.op.join(', '), P.jpsets.join(', '), [...P.nums.map(x => x.n + (x.t ? '/' + x.t : '')), ...(P.fz || []).slice(0, 2).map(x => '~' + x.s + '/' + x.t)].join(', '), P.grade ? P.grade.gco + ' ' + P.grade.gv : ''].filter(Boolean).join(' · ');
+  const found = [(P.promo || []).map(promoTxt).join(', '), P.op.join(', '), (P.nwords || []).slice(0, 1).map(w => w[0].toUpperCase() + w.slice(1)).join(''), P.hp ? 'HP ' + P.hp : '', P.jpsets.join(', '), [...P.nums.map(x => x.n + (x.t ? '/' + x.t : '')), ...(P.fz || []).slice(0, 2).map(x => '~' + x.s + '/' + x.t)].join(', '), P.grade ? P.grade.gco + ' ' + P.grade.gv : ''].filter(Boolean).join(' · ');
   if (found) h += `<div class="muted" style="margin-bottom:8px">Läste: <b style="color:var(--txt)">${esc(found)}</b></div>`;
-  if (R.list.length > 1 && !R.unique) h += `<div class="note" style="margin-bottom:8px">Flera kort passar – tryck <b>+ Spara i pärmen</b> på rätt kort.</div>`;
+  const miss = (P.promo || []).filter(q => !(PROMO_SETS[q.pre] || []).length);
+  if (miss.length) h += `<div class="note" style="margin-bottom:8px">${esc(miss.map(promoTxt).join(', '))}: japanska ${esc([...new Set(miss.map(q => q.pre))].join('/'))}-promos finns inte i vår datakälla (TCGdex) – sök på kortets namn i stället.</div>`;
+  if (!R.typed && R.list.length && R.list[0].score < 55) h += `<div class="note" style="margin-bottom:8px">Läste inget säkert kortnummer${P.nwords && P.nwords.length ? ` – visar kort som heter <b>${esc(P.nwords[0][0].toUpperCase() + P.nwords[0].slice(1))}</b>${P.hp ? ' (HP ' + P.hp + ' på kortet)' : ''}` : ''}. Tryck <b>+ Spara i pärmen</b> på rätt kort.</div>`;
+  else if (R.list.length > 1 && !R.unique) h += `<div class="note" style="margin-bottom:8px">Flera kort passar – tryck <b>+ Spara i pärmen</b> på rätt kort.</div>`;
   h += R.list.map(resCard).join('');
   h += `<div class="card" style="margin-top:8px"><b>Hittar du inte rätt kort?</b><p class="muted" style="margin:4px 0 8px">Skriv koden ovan (t.ex. <b>SV2a 201</b> eller <b>OP05-119</b>) – eller lägg till som eget kort med det appen läste.</p>
    <button class="btn full" data-act="scancustom">✎ Fyll i som eget kort</button></div>`;

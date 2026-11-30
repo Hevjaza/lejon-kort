@@ -273,3 +273,12 @@ textarea.inp{min-height:70px;resize:vertical}
 .numq{margin-top:10px;margin-bottom:0}.numq .inp{min-width:0}
 .tipcard{margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(255,196,0,.4);background:rgba(255,196,0,.07)}
 .tipcard ul{margin:6px 0 10px 18px;padding:0;font-size:13.5px;color:var(--sub)}.tipcard li{margin-bottom:3px}
+/* ---------- v7: statuspill i stället för stor ring ---------- */
+.spill{display:flex;align-items:center;gap:8px;margin:10px auto 0;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:800;background:var(--card2);border:1px solid var(--line);color:var(--txt);width:fit-content;max-width:100%}
+.spill i{font-style:normal;font-size:15px;line-height:1}.spill span{overflow-wrap:anywhere}
+.spill.found{background:rgba(60,207,142,.14);border-color:rgba(60,207,142,.55);color:var(--grn)}
+.spill.pick{background:rgba(255,196,0,.12);border-color:rgba(255,196,0,.5);color:var(--acc)}
+.spill.none{background:rgba(255,140,60,.12);border-color:rgba(255,140,60,.5);color:var(--org)}
+.sring:not(.mini){display:none}
+.numq .inp{font-size:14px}.numq .inp::placeholder{font-size:13px}
+.numhelp{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.5}.numhelp b{color:var(--txt);font-weight:700}

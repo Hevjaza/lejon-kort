@@ -6,7 +6,8 @@ PFX='pk-' if LANG=='en' else 'pkj-'
 OUT=os.path.join(os.path.dirname(__file__),'..','data','sets'); os.makedirs(OUT,exist_ok=True)
 SETS=['me06','30th','me05','me04','me03','me02.5','me02','me01','mep',
 'sv10.5w','sv10.5b','sv10','sv09','sv08.5','sv08','sv07','sv06.5','sv06','sv05','sv04.5','sv04','sv03.5','sv03','sv02','sv01','svp',
-'swsh12.5','swsh12.5gg','swsh7','cel25','cel25cc','swsh4.5','swsh4.5sv','base1','base2','base3','base5']
+'swsh12.5','swsh12.5gg','swsh7','cel25','cel25cc','swsh4.5','swsh4.5sv','base1','base2','base3','base5',
+'swshp','smp','xyp','bwp','hgssp','dpp']
 def get(u,tries=4):
     for i in range(tries):
         try:
@@ -65,4 +66,8 @@ if __name__=='__main__':
     for sid in sets:
         try: metas.append(build(sid))
         except Exception as e: print('FAIL',sid,e,flush=True)
-    json.dump(metas,open(os.path.join(OUT,'..','pokemon_index.json' if LANG=='en' else 'pokemon_ja_index.json'),'w'),ensure_ascii=False,indent=0)
+    ip=os.path.join(OUT,'..','pokemon_index.json' if LANG=='en' else 'pokemon_ja_index.json')
+    if sys.argv[1:] and os.path.exists(ip): # bara några set: slå ihop med befintligt index i stället för att skriva över
+        old=json.load(open(ip)); oid={o['id'] for o in old}
+        metas=[next((n for n in metas if n['id']==m['id']),m) for m in old]+[m for m in metas if m['id'] not in oid]
+    json.dump(metas,open(ip,'w'),ensure_ascii=False,indent=0)

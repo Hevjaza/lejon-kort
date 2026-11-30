@@ -1,5 +1,23 @@
 [
 {
+"id": "op-P",
+"cat": "onepiece",
+"api": "optcg",
+"apiId": "P",
+"apiKind": "set",
+"name": "P Promotion Cards (P-###)",
+"series": "Booster",
+"total": 276,
+"official": 121,
+"source": {
+"name": "OPTCG API",
+"url": "https://optcgapi.com"
+},
+"priceSource": "Marknadspris (USD) via OPTCG API",
+"priceDate": "2026-11-30",
+"fetched": "2026-11-30"
+},
+{
 "id": "op-OP-01",
 "cat": "onepiece",
 "api": "optcg",

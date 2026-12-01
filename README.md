@@ -29,3 +29,12 @@ python3 build_index.py        # data/index.json + växelkurs
 - 💰 Tydligare priser och **Kolla pris** med graderingsval i varje kort.
 - 🇯🇵 **Japanska kort**: 36 japanska Pokémon-set (TCGdex `/v2/ja`, Cardmarket-pris för japansk utgåva) + alla andra live; One Piece EN/JP-växel med egen JP-samling och JP-prislänkar (SNKRDUNK, Yuyu-tei, PriceCharting, eBay sålda).
 - ¥ **JPY** i valutaväljaren (live-kurs från open.er-api.com).
+
+## v8 (2026-12-01) – 🔍 Gradering-koll
+- Fota fram- och baksida (kamera eller bild). Appen hittar kortets 4 hörn, rättar perspektivet till ett platt kort och mäter kantbredden med subpixel-precision (en decimal, t.ex. 52,3/47,7).
+- Gula linjer = kortets kant, gröna = inre ram. Dra linjerna eller hörnen (förstoringsglas + ◀ ▶ 1 px finjustering) om något ligger fel.
+- Fotokontroll som stoppar domen tills bilden är bra: suddig, för mörk, för sned, för liten, kortet fyller hela bilden. Varning för blänk.
+- PSA 10-läge (strikt): grönt **Skicka till gradering** bara om fram ≤ 55/45 och bak ≤ 75/25 med 1 % marginal, och alla checkfrågor (hörn, vitt, kanter, yta, bucklor, tryckfel, fläckar) är Nej. Annars rött **Skicka inte** med skälen.
+- Max möjliga PSA-betyg pga centrering (PSA 10: 55/45 fram, 75/25 bak enligt [psacard.com/gradingstandards](https://www.psacard.com/gradingstandards); lägre betyg enligt PSA:s publicerade tabell, ungefärliga).
+- Zoom på alla 4 hörn och kanter. Resultatet kan sparas på kortet i samlingen (syns i kortbladet och följer med i backupen).
+- Allt räknas i telefonen – inga bilder skickas någonstans. *Uppskattning – ingen garanti för betyg.*

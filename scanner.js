@@ -43,7 +43,7 @@ function vScan() {
   const auto = S.autoScan !== false; const showRing = SC.stream || SC.preview || SC.busy;
   const found = SC.ring === 'found' || SC.ring === 'pick';
   const zoomBtn = SC.stream && SC.caps && SC.caps.zoom && SC.caps.zoom.max >= 1.5 ? `<button class="camzoom" data-act="zoom">🔍 ${SC.zoom > 1 ? '1x' : '2x'}</button>` : '';
-  return `<h2>Skanna kort</h2><p class="lead">Lägg kortet i rutan – appen <b>skannar automatiskt</b> och läser koden längst ner (201/165, SWSH129, OP01-001) och setkoden (SV2a) – annars namnet.</p>
+  return `<button class="scanbig gkb" data-gkopen="0"><span>🔍</span><div><b>Gradering-koll</b><small>Ska kortet till PSA? Kolla centrering och skick först</small></div><i>›</i></button><h2>Skanna kort</h2><p class="lead">Lägg kortet i rutan – appen <b>skannar automatiskt</b> och läser koden längst ner (201/165, SWSH129, OP01-001) och setkoden (SV2a) – annars namnet.</p>
   <div class="seg lseg">${lb('auto', 'Auto')}${lb('en', 'Engelska (EN)')}${lb('ja', '🇯🇵 Japanska (JP)')}</div>
   <div class="card scanbox" id="scanview">
    <div class="cam ${SC.stream ? 'on' : ''}"><video id="scanvid" playsinline muted autoplay></video>${SC.stream ? `<div class="frame ${SC.hintK}" id="camframe"><i></i></div>` : ''}

@@ -183,6 +183,7 @@ async function loadItems() {
   S.customSets = await kvGet('customSets', []);
   S.pxl = await kvGet('pxl', {});
   S.cphoto = await kvGet('cphoto', {}); S.cphotoSet = await kvGet('cphotoSet', {});
+  S.gk = await kvGet('gk', {});
 }
 // v1 → v2: graderade kort blir egna exemplar (Ogradat och Graderat kan finnas samtidigt)
 function migrateItem(it) {
@@ -375,6 +376,7 @@ function vOverview() {
   const top = [...S.items.values()].map(it => ({ it, val: itemValue(it) })).filter(x => x.val).sort((a, b) => b.val.v - a.val.v).slice(0, 5);
   const recent = [...S.items.values()].sort((a, b) => b.added - a.added).slice(0, 5);
   let h = `<button class="scanbig" data-tab="scan"><span>📷</span><div><b>Skanna kort</b><small>Fota kortet – appen hittar det och visar priset</small></div><i>›</i></button>
+  <button class="scanbig gkb" data-gkopen="0"><span>🔍</span><div><b>Gradering-koll</b><small>Kolla centrering, hörn och kanter innan du skickar till PSA</small></div><i>›</i></button>
   <div class="card hero">
     <div class="muted">Samlingens värde</div>
     <div class="big">${money(t.v)}</div>
@@ -695,6 +697,7 @@ function renderCardSheet(keepScroll) {
     if (sh0.gform === 'new') h += gradedForm(card, set, vs, null, sh0.gpre);
     else if (!sh0.gform) h += `<button class="btn pri full" data-act="gnew">+ Lägg till graderat kort</button>`;
   }
+  if (typeof gkCardRow === 'function') h += gkCardRow(card.id);
   h += priceHelper(card, set);
   const sh = $('#sheet'); const st = sh.scrollTop;
   openSheet(h); sh.scrollTop = keepScroll ? st : 0;
@@ -882,7 +885,7 @@ async function pool(list, n, fn, onStep) {
 async function doExport() {
   const photoKeys = await DB.keys('photos').catch(() => []);
   const photos = {}; for (const k of photoKeys) photos[k] = await DB.get('photos', k);
-  const data = { app: 'lejon-kort', version: 2, exported: new Date().toISOString(), items: [...S.items.values()], favs: [...S.favs], setcfg: S.setcfg, customSets: S.customSets.map(x => { const { byId, ...r } = x; return r; }), settings: { cur: S.cur, pklang: S.pklang, oplang: S.oplang }, cphoto: S.cphoto, cphotoSet: S.cphotoSet, photos };
+  const data = { app: 'lejon-kort', version: 2, exported: new Date().toISOString(), items: [...S.items.values()], favs: [...S.favs], setcfg: S.setcfg, customSets: S.customSets.map(x => { const { byId, ...r } = x; return r; }), settings: { cur: S.cur, pklang: S.pklang, oplang: S.oplang }, cphoto: S.cphoto, cphotoSet: S.cphotoSet, gk: S.gk || {}, photos };
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const fname = `lejon-kort-backup-${new Date().toISOString().slice(0, 10)}.json`;
   try {
@@ -904,6 +907,7 @@ async function doImport(file) {
   S.setcfg = Object.assign(replace ? {} : S.setcfg, data.setcfg || {}); await kvSet('setcfg', S.setcfg);
   S.cphoto = Object.assign(replace ? {} : S.cphoto, data.cphoto || {}); await kvSet('cphoto', S.cphoto);
   S.cphotoSet = Object.assign(replace ? {} : S.cphotoSet, data.cphotoSet || {}); await kvSet('cphotoSet', S.cphotoSet);
+  S.gk = Object.assign(replace ? {} : (S.gk || {}), data.gk || {}); await kvSet('gk', S.gk);
   const ids = new Set(S.customSets.map(x => x.id));
   S.customSets = (replace ? [] : S.customSets).concat((data.customSets || []).filter(x => replace || !ids.has(x.id)));
   for (const k of Object.keys(S.sets)) if (k.startsWith('cs-')) delete S.sets[k];

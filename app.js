@@ -433,7 +433,8 @@ async function vSet() {
     const s = S.sets[m.id]; const p = s ? progress(s, cfgOf(m.id).mode) : null;
     const tot = m.total || (m.cards || []).length;
     const cnt = m.official && tot && m.official !== tot ? `${m.official} bas · ${tot} totalt` : `${tot} kort`;
-    return `<div class="setrow" data-open="${esc(m.id)}">${setThumb(m)}<div class="info"><b>${m.lang === 'ja' ? '🇯🇵 ' : ''}${esc(m.name)}</b><div class="muted">${esc([m.series, m.release ? String(m.release).slice(0, 4) : '', cnt].filter(Boolean).join(' · '))}</div><div class="ipills">${imgPill(m)}</div>
+    const meta = [m.series, m.release ? String(m.release).slice(0, 4) : ''].filter(Boolean).join(' · ');
+    return `<div class="setrow" data-open="${esc(m.id)}">${setThumb(m)}<div class="info"><b>${m.lang === 'ja' ? '🇯🇵 ' : ''}${esc(m.name)}</b>${meta ? `<div class="muted">${esc(meta)}</div>` : ''}<div class="scount">${esc(cnt)}</div><div class="ipills">${imgPill(m)}</div>
      ${p && p.have ? `<div class="bar m" style="margin-top:4px"><i style="width:${p.pct}%"></i></div>` : ''}</div>${p && p.have ? `<span class="chip g">${pctTxt(p.pct)}%</span>` : '<span class="muted">›</span>'}</div>`;
   }).join('') || '<div class="empty">Inga set matchar.</div>'}</div>`;
   if (cat === 'pokemon') {

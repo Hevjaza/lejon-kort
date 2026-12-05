@@ -391,7 +391,7 @@ function vOverview() {
   h += `</div>`;
   if (top.length) h += `<div class="sec">Dyraste korten</div><div class="card list">${top.map(x => itemLi(x.it, x.val)).join('')}</div>`;
   if (recent.length) h += `<div class="sec">Senast tillagda</div><div class="card list">${recent.map(it => itemLi(it, itemValue(it))).join('')}</div>`;
-  h += `<button class="fab" data-act="addcustom">+ Lägg till eget kort</button>`;
+  h += `<button class="fab" data-act="addcustom" aria-label="Lägg till eget kort">+</button>`;
   return h;
 }
 function splitBoxes(t) {
@@ -535,7 +535,7 @@ function vCollection() {
    <select class="inp" id="colsort" style="width:auto;padding:7px 28px 7px 10px;font-size:15px"><option value="value" ${S.colSort === 'value' ? 'selected' : ''}>Högst värde</option><option value="new" ${S.colSort === 'new' ? 'selected' : ''}>Nyast</option><option value="name" ${S.colSort === 'name' ? 'selected' : ''}>Namn A–Ö</option></select></div>`;
   if (!withV.length) h += `<div class="card empty"><div class="e">🗂️</div>${S.items.size ? 'Inga kort matchar filtret.' : 'Din samling är tom än så länge.<br>Bocka av kort under <b>Set &amp; Masterset</b> eller lägg till ett eget kort.'}</div>`;
   else h += `<div class="card list">${withV.slice(0, 500).map(x => itemLi(x.it, x.val)).join('')}</div>`;
-  h += `<button class="fab" data-act="addcustom">+ Lägg till eget kort</button>`;
+  h += `<button class="fab" data-act="addcustom" aria-label="Lägg till eget kort">+</button>`;
   return h;
 }
 
